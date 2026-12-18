@@ -271,6 +271,65 @@ $$('.keys button').forEach(b => b.addEventListener('click', () => {
   else { load(mi + Number(k)); play(); }
 }));
 sync();
+/* hint bubble: arrow + italic note that talks to the visitor on its own timeline */
+{
+  const deck = $('.deck'), tape = $('.tape');
+  const tip = document.createElement('div'); tip.className = 'deck-tip'; tip.setAttribute('aria-hidden', 'true');
+  tip.innerHTML = '<svg class="sv-d" viewBox="0 -16 230 76" width="230" height="76"><path class="tip-line" d="M224 38 C170 -8 40 -14 14 36"/><path class="tip-head" d="M25.5 28 L14 36 L13.8 22"/></svg><svg class="sv-m" viewBox="0 0 60 70" width="36" height="42"><path class="tip-line" d="M38 2 C52 24 40 44 30 62"/><path class="tip-head" d="M41.8 54.5 L30 62 L30.4 48"/></svg><span class="tip-text"></span>';
+  deck.appendChild(tip);
+  const txt = tip.querySelector('.tip-text');
+  let inView = false, shown = '', played = false, timer = 0, nearEnd = false;
+  const say = (key, text, target) => {
+    if (shown === key) return;
+    shown = key; clearTimeout(timer);
+    if (!key) { tip.classList.remove('on'); deck.classList.remove('tipping'); return; }
+    txt.textContent = text; tip.dataset.to = target;
+    tip.classList.add('on'); deck.classList.add('tipping'); place();
+  };
+  const place = () => {
+    const gl = $('.player-gl'), d = deck.getBoundingClientRect(), g = gl.getBoundingClientRect();
+    const ph = innerWidth <= 700, nx = tip.dataset.to === '1';
+    tip.classList.toggle('ph', ph);
+    if (ph) {   // phone: no room above the 3D keys, so point up at the buttons underneath
+      const r = $(`[data-k="${tip.dataset.to || 'p'}"]`).getBoundingClientRect();
+      tip.style.left = (r.left - d.left + r.width / 2) + 'px';
+      tip.style.top = (r.bottom - d.top + 2) + 'px';
+      deck.classList.add('tipping');
+      txt.style.transform = '';
+      const t = txt.getBoundingClientRect(), over = t.right - (innerWidth - 12), under = 12 - t.left;
+      txt.style.transform = `translateX(${over > 0 ? -over : under > 0 ? under : 0}px)`;
+      return;
+    }
+    const x = g.left + g.width * (.517 + (nx ? .066 : 0)), y = g.top + g.height * .088 - 20;   // just above the 3D button
+    tip.style.left = (x - d.left - 14) + 'px';
+    tip.style.top = (y - d.top - 52) + 'px';
+  };
+  addEventListener('resize', place);
+  const decide = () => {
+    if (!inView) return say('', '');
+    if (!S.playing) return say(played ? '' : 'play', 'Hit the play button', 'p');
+    if (nearEnd) return say('end', 'Hang on, next song is coming, or press next', '1');
+  };
+  const pin = $('.tape-pin');
+  setInterval(() => {
+    const r = pin.getBoundingClientRect(), vis = Math.min(r.bottom, innerHeight) - Math.max(r.top, 0);
+    const now = vis > Math.min(r.height, innerHeight) * .6;
+    if (now === inView) { if (now && tip.classList.contains('on')) place(); return; }
+    inView = now;
+    if (!now) { tip.classList.remove('on'); deck.classList.remove('tipping'); shown = ''; clearTimeout(timer); } else setTimeout(decide, 700);
+  }, 300);
+  audio.addEventListener('play', () => {
+    played = true; nearEnd = false; say('', '');
+    timer = setTimeout(() => { if (S.playing && inView && !nearEnd) { say('skip', 'Not your vibe? Press next', '1'); timer = setTimeout(() => say('', ''), 5500); } }, 9000);
+  });
+  audio.addEventListener('pause', () => { clearTimeout(timer); if (!audio.ended) { shown = ''; setTimeout(() => { if (!S.playing && inView) say('resume', 'Paused. Hit play to carry on', 'p'); }, 2500); } });
+  audio.addEventListener('timeupdate', () => {
+    const left = audio.duration - audio.currentTime, ne = isFinite(left) && left < 9 && left > 0;
+    if (ne !== nearEnd) { nearEnd = ne; if (ne) { shown = ''; decide(); } else if (shown === 'end') say('', ''); }
+  });
+  audio.addEventListener('ended', () => { nearEnd = false; say('', ''); });
+  $$('.keys button').forEach(b => b.addEventListener('click', () => { if (b.dataset.k !== '0') { nearEnd = false; if (shown === 'end' || shown === 'skip' || shown === 'play') say('', ''); } }));
+}
 const turn = d => { S.reel += d; $$('.reel').forEach(r => r.style.transform = `rotate(${S.reel}deg)`); };
 { let last = performance.now(); const spinLoop = now => { if (S.playing) turn((now - last) * .18); last = now; requestAnimationFrame(spinLoop); }; requestAnimationFrame(spinLoop); }
 

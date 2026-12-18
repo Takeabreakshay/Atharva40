@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atharva'40 · Roots Reimagined · TAPMI Manipal</title>
+<meta name="description" content="Atharva'40, TAPMI Manipal's national B-school fest, 15–17 January 2027. Pro show passes and competitions.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&family=Inter+Tight:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=222">
+<link rel="icon" href="assets/logo-cut.png">
+<noscript><style>.loader{display:none}body.loading .brand,body.loading .tapmi-fixed{visibility:visible!important}</style></noscript>
+</head>
+<body class="loading">
+
+<div class="loader" role="status" aria-label="Loading">
+  <p><b>0</b><em>%</em></p>
+  <i><span></span></i>
+</div>
+<script>
+(() => {
+  const el = document.querySelector('.loader'), n = el.querySelector('b'), bar = el.querySelector('span');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let shown = 0, loaded = false, finished = false, built = null, fly = null;
+  const start = performance.now();
+  addEventListener('load', () => loaded = true);
+  const clamp = t => Math.min(1, Math.max(0, t));
+  const ease = t => 1 - Math.pow(1 - clamp(t), 3);
+  const rnd = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+
+  // two logos, each cut into tiles that fly in and assemble in the middle while the counter runs
+  const build = () => {
+    const ba = document.querySelector('.brand img'), tf = document.querySelector('.tapmi-fixed'), ti = tf && tf.querySelector('img');
+    if (!ba || !ti || !ba.complete || !ti.complete || !ba.naturalWidth || !ti.naturalWidth) return null;
+    const ra = ba.getBoundingClientRect(), rb = tf.getBoundingClientRect(), ri = ti.getBoundingClientRect();
+    if (!ra.width || !rb.width) return null;
+    const vw = innerWidth, vh = innerHeight;
+    const stack = vw < 600;
+    const Sa = stack ? Math.min(vw * .8 / ra.width, 130 / ra.height) : Math.min(vw * .44 / ra.width, 110 / ra.height);
+    const St = stack ? Math.min(vw * .6 / rb.width, 110 / rb.height) : Math.min(vw * .3 / rb.width, 110 / rb.height);
+    const gap = stack ? 30 : Math.max(18, vw * .03), cy = vh * (stack ? .4 : .44);
+    const x0 = (vw - (ra.width * Sa + gap + rb.width * St)) / 2;
+    const ay = stack ? cy - (ra.height * Sa + gap + rb.height * St) / 2 : cy - ra.height * Sa / 2;
+    const ax = stack ? (vw - ra.width * Sa) / 2 : x0;
+    const tx = stack ? (vw - rb.width * St) / 2 : x0 + ra.width * Sa + gap;
+    const ty = stack ? ay + ra.height * Sa + gap : cy - rb.height * St / 2;
+    fly = document.createElement('div'); fly.className = 'l-fly'; fly.setAttribute('aria-hidden', 'true');
+    const specs = [
+      { src: ba.currentSrc || ba.src, rect: ra, inner: { x: 0, y: 0, w: ra.width, h: ra.height }, box: false, S: Sa, x: ax, y: ay, cols: 10, rows: 3, seed: 1 },
+      { src: ti.currentSrc || ti.src, rect: rb, inner: { x: ri.left - rb.left, y: ri.top - rb.top, w: ri.width, h: ri.height }, box: true, S: St, x: tx, y: ty, cols: 8, rows: 3, seed: 7 }
+    ];
+    specs.forEach(it => {
+      const d = document.createElement('div');
+      d.className = 'l-logo' + (it.box ? ' l-box' : '');
+      d.style.width = it.rect.width + 'px'; d.style.height = it.rect.height + 'px';
+      it.el = d; it.tiles = [];
+      const { x, y, w, h } = it.inner, tw = w / it.cols, th = h / it.rows;
+      for (let r = 0; r < it.rows; r++) for (let c = 0; c < it.cols; c++) {
+        const i = r * it.cols + c + it.seed * 100, t = document.createElement('i');
+        t.className = 'l-tile';
+        t.style.cssText = `left:${x + c * tw}px;top:${y + r * th}px;width:${tw + .6}px;height:${th + .6}px;background-image:url("${it.src}");background-size:${w}px ${h}px;background-position:${-c * tw}px ${-r * th}px`;
+        t.k = { dx: (rnd(i) - .5) * vw * 1.3 / it.S, dy: (rnd(i + 9) - .5) * vh * 1.3 / it.S, rot: (rnd(i + 17) - .5) * 220, s: .15 + rnd(i + 31) * .5, delay: rnd(i + 5) * .5 };
+        d.append(t); it.tiles.push(t);
+      }
+      fly.append(d);
+    });
+    document.body.append(fly);
+    return specs;
+  };
+  const place = (it, p) => {
+    it.el.style.transform = `translate(${it.x}px,${it.y}px) scale(${it.S})`;
+    if (it.box) it.el.style.setProperty('--box', ease(p * 1.5));
+    it.tiles.forEach(t => {
+      const k = t.k, e = reduce ? 1 : ease((p * 1.25 - k.delay) / .45), u = 1 - e;
+      t.style.opacity = e;
+      t.style.transform = `translate(${k.dx * u}px,${k.dy * u}px) rotate(${k.rot * u}deg) scale(${k.s + (1 - k.s) * e})`;
+    });
+  };
+  const end = () => { document.body.classList.remove('loading'); if (fly) fly.remove(); el.remove(); };
+  const finish = () => {
+    if (finished) return; finished = true;
+    el.classList.add('done');
+    if (!built) return setTimeout(end, 800);
+    let left = built.length;
+    built.forEach(it => {
+      it.tiles.forEach(t => { t.style.opacity = 1; t.style.transform = 'none'; });
+      it.el.style.setProperty('--box', 1);
+      const a = it.el.animate([
+        { transform: `translate(${it.x}px,${it.y}px) scale(${it.S})` },
+        { transform: `translate(${it.rect.left}px,${it.rect.top}px) scale(1)` }
+      ], { duration: 950, easing: 'cubic-bezier(.76,0,.24,1)', fill: 'forwards' });
+      a.onfinish = () => { if (!--left) end(); };
+    });
+  };
+  const tick = now => {
+    const t = now - start, goal = (loaded && t > 2600) || t > 5200 ? 100 : Math.min(92, t / 28);
+    shown = Math.min(goal, shown + 2.4);
+    n.textContent = Math.round(shown); bar.style.transform = `scaleX(${shown / 100})`;
+    if (!built && !finished) built = build();
+    if (built && !finished) built.forEach(it => place(it, shown / 100));
+    if (shown < 100) return requestAnimationFrame(tick);
+    finish();
+  };
+  requestAnimationFrame(tick);
+  setTimeout(finish, 8000);
+  setTimeout(end, 10500);
+})();
+</script>
+
+<a class="brand" href="#top" aria-label="Atharva, back to top">
+  <img src="assets/atharva-wordmark.png" alt="Atharva">
+</a>
+<div class="tapmi-fixed"><img src="assets/tapmi.jpg" alt="TAPMI"></div>
+<nav>
+  <a href="#competitions">Competitions</a>
+  <a href="#proshow">Pro Show</a>
+  <a href="#passes">Passes</a>
+  <a href="#contact">Contact</a>
+</nav>
+
+<main id="top">
+  <!-- 1. Hero: logo, warped banner strip, two-tone statement -->
+  <header class="hero">
+    <div class="strip" aria-hidden="true"></div>
+    <h1>
+      <span class="line">One <em><a href="#proshow">night</a></em> — and</span>
+      <span class="line">one <b><a href="#competitions">national stage,</a></b> where</span>
+      <span class="line">roots get reimagined.</span>
+    </h1>
+  </header>
+
+  <div class="panel">
+    <section class="play">
+      <div class="play-copy">
+        <div class="pitch">
+          <h2>Where case rooms meet the <em>main stage.</em></h2>
+          <p>Three days at TAPMI, Manipal. Fourteen competitions by day, one Pro Show to close the fest.</p>
+          <div class="pitch-stats">
+            <div><strong><span data-count="14">14</span></strong><span>competitions</span></div>
+            <div><strong>₹<span data-count="5.5">5.5</span>L+</strong><span>cash prizes</span></div>
+            <div><strong><span data-count="1">1</span></strong><span>grand finale night</span></div>
+          </div>
+          <p class="pitch-game">Beat the high score. Then beat the case.</p>
+          <div class="pitch-cta"><a class="btn" href="#competitions">See competitions <span>↓</span></a><a class="btn ghost" href="#passes">Get passes <span>↗</span></a></div>
+        </div>
+      </div>
+      <div class="console-gl"></div>
+    </section>
+
+    <!-- 2. Banner that assembles itself on scroll -->
+    <section class="assemble" aria-label="Atharva'40: 14 competitions, 5.5 lakh plus cash prize, national B school fest of TAPMI Manipal">
+      <div class="asm-pin">
+        <div class="asm-bg" aria-hidden="true"><i></i><i></i></div>
+        <div class="asm-stage" role="img" aria-label="Atharva'40 Roots Reimagined. 14 competitions, 5.5 lakh plus cash prize. National B school fest of TAPMI Manipal, powered by Unstop.">
+          
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- 3. Competitions list with cursor-following preview -->
+  <section class="list" id="competitions">
+    <h2>Competitions</h2>
+    <div class="rows"></div>
+    <a class="btn" data-link="unstop" target="_blank" rel="noopener">Register on Unstop <span>↗</span></a>
+    <p class="small">Management event registrations close 20 December 2026.</p>
+  </section>
+
+  <!-- 4. Pinned pro show story -->
+  <section class="show" id="proshow">
+    <div class="show-pin">
+      <canvas class="grid" aria-hidden="true"></canvas>
+      <div class="tv-sway"><div class="tv">
+        <div class="screen"><small>ATHARVA'40 / PRO SHOW</small><p id="type"></p></div>
+        <div class="slot"><i></i><b></b></div>
+      </div></div>
+      <i class="bar"><b></b></i>
+    </div>
+  </section>
+
+  <section class="xp" id="xpressions">
+    <div class="xp-head">
+      <p class="kicker">Xpressions · Atharva's cultural platform</p>
+      <h2>3 days.<br>One finale <em>evening.</em></h2>
+      <p class="hype-sub">Music, dance, fashion and live performance, all on one stage. The Pro Show closes the fest as one of Manipal's largest DJ nights.</p>
+    </div>
+    <div class="xp-grid">
+      <article class="xp-card x-band">
+        <img src="assets/photos/fest-47.jpg" alt="Vocalists and a bassist on stage at Battle of the Bands" loading="lazy">
+        <div class="xp-body"><span class="chip">Competition</span><h3>Battle of the Bands</h3><p>A live music competition. Bands bring their sound, the crowd decides who owns the night.</p><small>Date and time to be announced</small></div>
+      </article>
+      <article class="xp-card x-vibes">
+        <img src="assets/photos/fest-40.jpg" alt="Dancers in blue jerseys on the Vibes stage" loading="lazy">
+        <div class="xp-body"><span class="chip">Competition</span><h3>Vibes</h3><p>The group dance competition. Choreography, costume and energy, under stage lights.</p><small>Date and time to be announced</small></div>
+      </article>
+      <article class="xp-card x-libas">
+        <img src="assets/libas/16.jpg" alt="A Libas model wearing a sun crown" loading="lazy">
+        <div class="xp-body"><span class="chip">Showcase</span><h3>Libas</h3><p>The fashion showcase. A runway of themed looks, built by students, on the same stage as the finale.</p><small>Date and time to be announced</small></div>
+      </article>
+      <article class="xp-card x-pro">
+        <img src="assets/photos/fest-42.jpg" alt="Stage lights and a DJ above the pro night crowd" loading="lazy">
+        <div class="xp-body">
+          <span class="chip hot">Grand finale</span>
+          <h3>Pro Show</h3>
+          <p>The closing night of Atharva. Live performances by renowned artists and celebrated performers, and one of Manipal's largest DJ nights. The campus and beyond, in one crowd.</p>
+          <div class="artists"><b>Tentative lineup</b><span>Benny Dayal</span><span>Muszik Mafia</span></div>
+          <a class="btn" href="#passes">Get passes <span>↗</span></a>
+        </div>
+      </article>
+    </div>
+
+    <form class="notify" id="notify" novalidate>
+      <div class="notify-copy">
+        <h3>Be first to <em>know</em></h3>
+        <p>We will email you once. When the lineup is confirmed and when passes go on sale. Nothing else.</p>
+      </div>
+      <div class="notify-fields">
+        <fieldset><legend class="sr">What should we tell you about?</legend>
+          <label><input type="checkbox" name="topic" value="Lineup" checked><span>Lineup</span></label>
+          <label><input type="checkbox" name="topic" value="Pass sale" checked><span>Pass sale</span></label>
+          <label><input type="checkbox" name="topic" value="Competitions"><span>Competitions</span></label>
+        </fieldset>
+        <div class="notify-row">
+          <input type="email" name="email" placeholder="you@college.edu" autocomplete="email" required aria-label="Your email">
+          <button class="btn" type="submit">Notify me <span>↗</span></button>
+        </div>
+        <p class="notify-msg" role="status" aria-live="polite"></p>
+      </div>
+    </form>
+  </section>
+
+  <!-- 5. Word stack with three cards -->
+  <section class="words">
+    <div class="words-pin">
+      <canvas class="dots" aria-hidden="true"></canvas>
+      <p class="stackwords"><span class="morph">Roots</span><span class="morph">to</span><span class="morph">Recognition</span></p>
+      <article class="note"><div class="slides note-pics"><img src="assets/photos/mgmt-boardroom.jpg" alt="" loading="lazy"><img src="assets/photos/stage-band.jpg" alt="" loading="lazy"><img src="assets/photos/run-start.jpg" alt="" loading="lazy"><img src="assets/photos/mgmt-puzzle.jpg" alt="" loading="lazy"><img src="assets/libas/16.jpg" alt="" loading="lazy"></div><p>We start on the floor. 14 management competitions across six domains, with over ₹5.5 lakh in cash prizes.</p><small>REGISTER ON UNSTOP<br>CLOSES 20 DECEMBER<br>FINALS AT TAPMI</small></article>
+      <article class="note"><div class="slides note-pics"><img src="assets/photos/stage-pronight.jpg" alt="" loading="lazy"><img src="assets/photos/run-finish.jpg" alt="" loading="lazy"><img src="assets/photos/stage-dance.jpg" alt="" loading="lazy"><img src="assets/photos/mgmt-team.jpg" alt="" loading="lazy"><img src="assets/libas/11.jpg" alt="" loading="lazy"></div><p>Then the lights go down. The Pro Show closes the fest, lineup to be announced.</p><small>PRO SHOW<br>LIVE MUSIC<br>PASSES ONLINE</small></article>
+      <article class="note"><div class="slides note-pics"><img src="assets/photos/stage-fashion.jpg" alt="" loading="lazy"><img src="assets/photos/run-collage.jpg" alt="" loading="lazy"><img src="assets/libas/30.jpg" alt="" loading="lazy"><img src="assets/photos/stage-band.jpg" alt="" loading="lazy"><img src="assets/photos/mgmt-boardroom.jpg" alt="" loading="lazy"></div><p>Forty editions of a fest that students build from scratch every year.</p><small>40TH EDITION<br>ROOTS REIMAGINED<br>15 TO 17 JANUARY 2027</small></article>
+      <div class="after"><p class="brackets">We take you from the first round to the last encore,<br>no extra steps.</p><a class="btn" href="#passes">Get passes <span>↗</span></a></div>
+    </div>
+  </section>
+
+    <!-- 6. Cassette player -->
+  <section class="tape">
+    <div class="tape-pin">
+      <h2 class="beat"><span class="morph">Think.</span> <span class="morph">Pitch.</span> <span class="morph">Dance.</span> <span class="morph">Repeat.</span></h2>
+      <div class="player-gl"></div>
+      <div class="deck">
+        <div class="keys"><button data-k="-1" aria-label="Previous">◀◀</button><button data-k="0" aria-label="Pause">■</button><button data-k="p" class="on" aria-label="Play">▶</button><button data-k="1" aria-label="Next">▶▶</button></div>
+        <div class="window"><div class="cassette"><span class="reel"></span><span class="reel"></span></div></div>
+        <p class="track"></p>
+      </div>
+      <i class="bar"><b></b></i>
+    </div>
+  </section>
+
+  <!-- Last edition: the reason to buy a pass -->
+  <section class="hype" id="gallery">
+    <h2>Last year, it got <em>loud</em></h2>
+    <p class="hype-sub">Scenes from Atharva'39. Get your pass and be in the next photo.</p>
+    <div class="stage">
+      <div class="hype-reel">
+        <figure data-label="Pro night"><img src="assets/photos/stage-pronight.jpg" alt="The crowd at pro night, lights and a DJ on stage" loading="lazy"></figure>
+        <figure data-label="Fashion show"><img src="assets/photos/stage-fashion.jpg" alt="Fashion show finale under neon lights" loading="lazy"></figure>
+        <figure data-label="Live bands"><img src="assets/photos/stage-band.jpg" alt="Guitarists playing back to back" loading="lazy"></figure>
+        <figure data-label="Dance"><img src="assets/photos/stage-dance.jpg" alt="Dancers in white and red" loading="lazy"></figure>
+        <figure data-label="Runway"><img src="assets/photos/stage-fashion-solo.jpg" alt="A model framed by sea green ribbons" loading="lazy"></figure>
+        <figure data-label="Libas fashion show"><img src="assets/libas/11.jpg" alt="A Libas fashion show look on the runway" loading="lazy"></figure>
+        <figure data-label="Libas finale"><img src="assets/libas/41.jpg" alt="The Libas finale on stage" loading="lazy"></figure>
+      </div>
+      <div class="stage-over"><strong class="stage-label">Pro night</strong><a class="btn" href="#passes">Get passes <span>↗</span></a></div>
+    </div>
+    <div class="thumbs">
+        <button type="button"><img src="assets/photos/stage-pronight.jpg" alt="" loading="lazy"><span>Pro night</span></button>
+        <button type="button"><img src="assets/photos/stage-fashion.jpg" alt="" loading="lazy"><span>Fashion show</span></button>
+        <button type="button"><img src="assets/photos/stage-band.jpg" alt="" loading="lazy"><span>Live bands</span></button>
+        <button type="button"><img src="assets/photos/stage-dance.jpg" alt="" loading="lazy"><span>Dance</span></button>
+        <button type="button"><img src="assets/photos/stage-fashion-solo.jpg" alt="" loading="lazy"><span>Runway</span></button>
+        <button type="button"><img src="assets/libas/11.jpg" alt=""><span>Libas</span></button>
+        <button type="button"><img src="assets/libas/41.jpg" alt=""><span>Finale</span></button>
+    </div>
+    <div class="ticker" aria-hidden="true"><p>PRO NIGHT <i>✺</i> FASHION SHOW <i>✺</i> LIVE BANDS <i>✺</i> DANCE <i>✺</i> PRO NIGHT <i>✺</i> FASHION SHOW <i>✺</i> LIVE BANDS <i>✺</i> DANCE <i>✺</i> PRO NIGHT <i>✺</i> FASHION SHOW <i>✺</i> LIVE BANDS <i>✺</i> DANCE <i>✺</i> PRO NIGHT <i>✺</i> FASHION SHOW <i>✺</i> LIVE BANDS <i>✺</i> DANCE <i>✺</i> </p></div>
+  </section>
+
+  <section class="libas" id="libas">
+    <h2>Libas, the <em>runway</em></h2>
+    <p class="hype-sub">The fashion show from Atharva'39. The stage is half the reason to be there.</p>
+    <div class="libas-film"><video src="assets/libas/runway.mp4" poster="assets/libas/runway.jpg" muted loop playsinline preload="none" aria-label="Clip from the Libas fashion show"></video><span>Libas · Fashion show</span></div>
+  </section>
+
+  <section class="partners" id="partners">
+    <div class="p-pin">
+      <h2>Sponsors &amp; <em>partners</em></h2>
+      <p class="hype-sub">The brands backing Atharva'40.</p>
+      <div class="p-stage" aria-label="Sponsors and partners"><i class="p-tile" style="left:1.875%;top:8.594%;width:12.625%;height:8.906%"><img src="assets/sponsors/hd/titan.png" alt="" loading="lazy" draggable="false"></i><i class="p-tile" style="left:15.500%;top:6.406%;width:13.750%;height:13.438%"><img src="assets/sponsors/hd/crocs.png" alt="" loading="lazy" draggable="false"></i><i class="p-tile" style="left:31.562%;top:7.812%;width:15.937%;height:11.719%"><img src="assets/sponsors/hd/iplanet.png" alt="" loading="lazy" draggable="false"></i><i class="p-tile" style="left:49.688%;top:4.375%;width:13.625%;height:20.312%"><img src="assets/sponsors/hd/nestle.png" alt="" loading="lazy" draggable="false"></i><i class="p-tile" style="left:65.062%;top:3.906%;width:23.438%;height:17.344%"><img src="assets/sponsors/hd/toyota.png" alt="" loading="lazy" draggable="false"></i><i class="p-tile" style="left:89.812%;top:8.125%;width:8.938%;height:29.688%"><img src="assets/sponsors/hd/monster.png" alt="" loading="lazy" draggable="false"></i><i class="p-tile" style="left:1.875%;top:23.438%;width:11.875%;height:14.062%"><img src="assets/sponsors/hd/ixigo.png" alt="" loading="lazy" draggable="false"></i><i class="p-tile" style="left:16.500%;top:26.406%;width:23.000%;height:13.281%"><img src="assets/sponsors/hd/quillbot.png" alt="" loading="lazy" draggable="false"></i><i class="p-tile" style="left:44.250%;top:27.344%;width:27.437%;height:15.625%"><img src="assets/sponsors/hd/decathlon.png" alt="" loading="lazy" draggable="false"></i><i class="p-tile" style="left:74.062%;top:24.531%;width:11.500%;height:21.875%"><img src="assets/sponsors/hd/amul.png" alt="" loading="lazy" draggable="false"></i><i class="p-tile" style="left:0.312%;top:49.688%;width:16.562%;height:10.625%"><img src="assets/sponsors/hd/fastup.png" alt="" loading="lazy" draggable="false"></i><i class="p-tile" style="left:21.125%;top:45.469%;width:12.000%;height:20.000%"><img src="assets/sponsors/hd/fnp.png" alt="" loading="lazy" draggable="false"></i><i class="p-tile" style="left:34.812%;top:48.906%;width:16.375%;height:15.000%"><img src="assets/sponsors/hd/hdfc.png" alt="" loading="lazy" draggable="false"></i><i class="p-tile" style="left:55.500%;top:47.031%;width:14.562%;height:18.750%"><img src="assets/sponsors/hd/bse.png" alt="" loading="lazy" draggable="false"></i><i class="p-tile" style="left:74.312%;top:56.406%;width:6.875%;height:16.875%"><img src="assets/sponsors/hd/max.png" alt="" loading="lazy" draggable="false"></i><i class="p-tile" style="left:83.375%;top:55.469%;width:11.250%;height:28.438%"><img src="assets/sponsors/hd/starbucks.png" alt="" loading="lazy" draggable="false"></i><i class="p-tile" style="left:1.375%;top:65.781%;width:18.500%;height:16.562%"><img src="assets/sponsors/hd/joos.png" alt="" loading="lazy" draggable="false"></i><i class="p-tile" style="left:22.062%;top:69.531%;width:28.938%;height:17.344%"><img src="assets/sponsors/hd/enfield.png" alt="" loading="lazy" draggable="false"></i><i class="p-tile" style="left:52.312%;top:72.188%;width:19.438%;height:13.281%"><img src="assets/sponsors/hd/pvr.png" alt="" loading="lazy" draggable="false"></i><i class="p-tile" style="left:76.875%;top:85.625%;width:15.625%;height:15.132%"><img src="assets/sponsors/hd/pnb.png" alt="" loading="lazy" draggable="false"></i></div>
+    </div>
+  </section>
+
+
+  <section class="zone" id="zone">
+    <h2>Fuel for the <em>night</em></h2>
+    <p class="hype-sub">The Monster Energy zone at Atharva'39: the truck, the tent and the green stage glow.</p>
+    <div class="belt"><div class="belt-track"><figure><img src="assets/photos/zone-neon.jpg" alt="Monster Energy claws glowing on the Atharva stage" loading="lazy" draggable="false"></figure><figure><img src="assets/photos/zone-organiser.jpg" alt="An organiser with a Monster Energy can in front of the Monster truck" loading="lazy" draggable="false"></figure><figure><img src="assets/photos/zone-banner.jpg" alt="The hand-painted Atharva banner over the Monster truck" loading="lazy" draggable="false"></figure><figure><img src="assets/photos/zone-crew.jpg" alt="Two organisers raising Monster Energy cans at the pro night" loading="lazy" draggable="false"></figure><figure><img src="assets/photos/zone-tent.jpg" alt="Monster Energy tent glowing green" loading="lazy" draggable="false"></figure><figure><img src="assets/photos/zone-truck-can.jpg" alt="A Monster can held up to the festival truck" loading="lazy" draggable="false"></figure><figure><img src="assets/photos/zone-can-banner.jpg" alt="A Monster can in front of the Atharva banner" loading="lazy" draggable="false"></figure></div></div>
+  </section>
+
+  <!-- 7. Passes -->
+  <section class="passes" id="passes">
+    <div class="passes-head">
+      <h2>Pro show<br><em>passes</em></h2>
+      <p>One wristband for the grand finale. Prices and the confirmed lineup will be published here. <a class="inline" href="#notify">Get notified</a> the moment they are.</p>
+    </div>
+    <div class="plans">
+      <article class="plan">
+        <div class="plan-main"><div><h3>Pro Show pass</h3><ul><li>Entry to the grand finale night</li><li>Live performances and one of Manipal's largest DJ nights</li><li>Valid college ID at the gate</li></ul></div>
+        <div><p class="price">Price TBA</p><a class="btn" data-link="ticketsNight">Buy pass <span>↗</span></a></div></div>
+        <div class="pa"><p class="pa-tag">Tentative lineup</p>
+          <figure><img src="assets/artists/benny-dayal.jpg" alt="Benny Dayal" loading="lazy"><figcaption>Benny Dayal</figcaption></figure>
+          <figure><img src="assets/artists/muszik-mafia.jpg" alt="Muszik Mafia" loading="lazy"><figcaption>Muszik Mafia</figcaption></figure>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="more">
+    <h2>We make nights loud, not just<br>rooms serious, <em>and it all counts.</em></h2>
+    <div class="trio">
+      <article><div class="slides"><img src="assets/photos/mgmt-64.jpg" alt="A Civitas management event moment" loading="lazy"><img src="assets/photos/mgmt-72.jpg" alt="A Civitas management event moment" loading="lazy"><img src="assets/photos/mgmt-66.jpg" alt="A Civitas management event moment" loading="lazy"><img src="assets/photos/mgmt-67.jpg" alt="A Civitas management event moment" loading="lazy"><img src="assets/photos/mgmt-69.jpg" alt="A Civitas management event moment" loading="lazy"><img src="assets/photos/mgmt-71.jpg" alt="A Civitas management event moment" loading="lazy"><img src="assets/photos/mgmt-74.jpg" alt="A Civitas management event moment" loading="lazy"><img src="assets/photos/mgmt-76.jpg" alt="A Civitas management event moment" loading="lazy"><img src="assets/photos/mgmt-78.jpg" alt="A Civitas management event moment" loading="lazy"><img src="assets/photos/mgmt-79.jpg" alt="A Civitas management event moment" loading="lazy"><img src="assets/photos/mgmt-82.jpg" alt="A Civitas management event moment" loading="lazy"><img src="assets/photos/mgmt-65.jpg" alt="A Civitas management event moment" loading="lazy"><img src="assets/photos/mgmt-70.jpg" alt="A Civitas management event moment" loading="lazy"><img src="assets/photos/mgmt-75.jpg" alt="A Civitas management event moment" loading="lazy"><img src="assets/photos/mgmt-77.jpg" alt="A Civitas management event moment" loading="lazy"><img src="assets/photos/mgmt-80.jpg" alt="A Civitas management event moment" loading="lazy"><img src="assets/photos/mgmt-81.jpg" alt="A Civitas management event moment" loading="lazy"><img src="assets/photos/mgmt-83.jpg" alt="A Civitas management event moment" loading="lazy"><img src="assets/photos/mgmt-68.jpg" alt="A Civitas management event moment" loading="lazy"><img src="assets/photos/mgmt-73.jpg" alt="A Civitas management event moment" loading="lazy"></div><p><strong>Management events</strong> Boardrooms, case rounds and games that test how you think</p></article>
+      <article><div class="slides"><img src="assets/photos/fest-34.jpg" alt="A moment from the Atharva stage shows" loading="lazy"><img src="assets/libas/00.jpg" alt="A moment from the Atharva stage shows" loading="lazy"><img src="assets/photos/fest-41.jpg" alt="A moment from the Atharva stage shows" loading="lazy"><img src="assets/libas/02.jpg" alt="A moment from the Atharva stage shows" loading="lazy"><img src="assets/photos/fest-51.jpg" alt="A moment from the Atharva stage shows" loading="lazy"><img src="assets/libas/05.jpg" alt="A moment from the Atharva stage shows" loading="lazy"><img src="assets/photos/fest-47.jpg" alt="A moment from the Atharva stage shows" loading="lazy"><img src="assets/libas/08.jpg" alt="A moment from the Atharva stage shows" loading="lazy"><img src="assets/photos/fest-40.jpg" alt="A moment from the Atharva stage shows" loading="lazy"><img src="assets/libas/12.jpg" alt="A moment from the Atharva stage shows" loading="lazy"><img src="assets/photos/fest-42.jpg" alt="A moment from the Atharva stage shows" loading="lazy"><img src="assets/libas/14.jpg" alt="A moment from the Atharva stage shows" loading="lazy"><img src="assets/photos/fest-35.jpg" alt="A moment from the Atharva stage shows" loading="lazy"><img src="assets/libas/18.jpg" alt="A moment from the Atharva stage shows" loading="lazy"><img src="assets/photos/fest-46.jpg" alt="A moment from the Atharva stage shows" loading="lazy"><img src="assets/libas/21.jpg" alt="A moment from the Atharva stage shows" loading="lazy"><img src="assets/photos/fest-33.jpg" alt="A moment from the Atharva stage shows" loading="lazy"><img src="assets/libas/25.jpg" alt="A moment from the Atharva stage shows" loading="lazy"><img src="assets/photos/fest-36.jpg" alt="A moment from the Atharva stage shows" loading="lazy"><img src="assets/libas/28.jpg" alt="A moment from the Atharva stage shows" loading="lazy"><img src="assets/photos/fest-37.jpg" alt="A moment from the Atharva stage shows" loading="lazy"><img src="assets/libas/33.jpg" alt="A moment from the Atharva stage shows" loading="lazy"><img src="assets/photos/fest-38.jpg" alt="A moment from the Atharva stage shows" loading="lazy"><img src="assets/libas/36.jpg" alt="A moment from the Atharva stage shows" loading="lazy"><img src="assets/photos/fest-43.jpg" alt="A moment from the Atharva stage shows" loading="lazy"><img src="assets/libas/40.jpg" alt="A moment from the Atharva stage shows" loading="lazy"><img src="assets/photos/fest-44.jpg" alt="A moment from the Atharva stage shows" loading="lazy"><img src="assets/libas/44.jpg" alt="A moment from the Atharva stage shows" loading="lazy"><img src="assets/photos/fest-45.jpg" alt="A moment from the Atharva stage shows" loading="lazy"><img src="assets/photos/fest-48.jpg" alt="A moment from the Atharva stage shows" loading="lazy"><img src="assets/photos/fest-52.jpg" alt="A moment from the Atharva stage shows" loading="lazy"><img src="assets/photos/fest-49.jpg" alt="A moment from the Atharva stage shows" loading="lazy"><img src="assets/photos/fest-50.jpg" alt="A moment from the Atharva stage shows" loading="lazy"><img src="assets/photos/fest-39.jpg" alt="A moment from the Atharva stage shows" loading="lazy"></div><p><strong>Xpressions</strong> Dance, fashion and live music that fill the evenings</p></article>
+      <article><div class="slides"><img src="assets/photos/rfac-57.jpg" alt="Run For A Cause moment" loading="lazy"><img src="assets/photos/rfac-53.jpg" alt="Run For A Cause moment" loading="lazy"><img src="assets/photos/rfac-59.jpg" alt="Run For A Cause moment" loading="lazy"><img src="assets/photos/rfac-55.jpg" alt="Run For A Cause moment" loading="lazy"><img src="assets/photos/rfac-61.jpg" alt="Run For A Cause moment" loading="lazy"><img src="assets/photos/rfac-62.jpg" alt="Run For A Cause moment" loading="lazy"><img src="assets/photos/rfac-56.jpg" alt="Run For A Cause moment" loading="lazy"><img src="assets/photos/rfac-63.jpg" alt="Run For A Cause moment" loading="lazy"><img src="assets/photos/rfac-58.jpg" alt="Run For A Cause moment" loading="lazy"><img src="assets/photos/rfac-60.jpg" alt="Run For A Cause moment" loading="lazy"><img src="assets/photos/rfac-54.jpg" alt="Run For A Cause moment" loading="lazy"></div><p><strong>Run For A Cause</strong> Atharva's long-standing social initiative</p></article>
+    </div>
+  </section>
+
+  <!-- 8. Instant camera -->
+  <section class="contact" id="contact">
+    <div class="contact-pin">
+      <div class="contact-copy">
+        <h2>Getting you<br>to TAPMI<br><em>is simple</em></h2>
+        <img class="tapmi-chip" src="assets/tapmi.jpg" alt="TAPMI, a constituent unit of MAHE, Manipal">
+        <p>T A Pai Management Institute, Manipal 576 104, Karnataka</p>
+        <p class="mail">Write to us: <a href="mailto:atharva.tapmi@manipal.edu">atharva.tapmi@manipal.edu</a></p>
+        <a class="btn" href="#passes">Get passes <span>↗</span></a>
+        <a class="btn ghost" data-link="unstop">Unstop</a>
+      </div>
+      <div class="camera-wrap">
+        <div class="camera"><i class="flash"></i><i class="finder"></i><i class="lens"></i><i class="shutter"></i></div>
+        <div class="print"><img src="assets/logo.png" alt=""><p>Roots, reimagined.<br><small>January 2027</small></p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9. Poster, crown, photo, socials -->
+  <section class="finale">
+    <div class="finale-pin">
+      <canvas class="tiles" aria-hidden="true"></canvas>
+      <div class="poster"><div class="crown-gl"></div><p>KEEP<br>CALM<br><em>and</em><br>ATHARVA<br>ON</p></div>
+      <figure class="snap"><img src="assets/photos/fest-35.jpg" alt=""><figcaption>See you in January.<small>January 2027</small></figcaption></figure>
+      <div class="socials">
+        <a href="https://www.linkedin.com/company/atharva-tapmimanipal" target="_blank" rel="noopener">LinkedIn</a>
+        <a href="https://www.instagram.com/atharva.tapmi/" target="_blank" rel="noopener">Instagram</a>
+        <a href="https://x.com/atharva_tapmi" target="_blank" rel="noopener">X (ex. Twitter)</a>
+        <a data-link="unstop">Unstop</a>
+      </div>
+      <footer>© 2026 Atharva, TAPMI Manipal</footer>
+    </div>
+  </section>
+</main>
+
+<div class="follower" aria-hidden="true"><img alt=""></div>
+
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.14/dist/lenis.min.js"></script>
+<script src="app.js?v=222"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"}}</script>
+<script type="module" src="three3d.js?v=222"></script>
+</body>
+</html>

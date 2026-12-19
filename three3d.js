@@ -734,7 +734,6 @@ try {
   view(document.querySelector('.player-gl'), 3.5, player);
   view(document.querySelector('.camera-wrap'), 5.9, instant);
   view(document.querySelector('.console-gl'), 4.3, handheld);
-  view(document.querySelector('.crown-gl'), 2.3, crown);
   ribbon(document.querySelector('.strip'));
   domains([...document.querySelectorAll('.icon3d')]);
 } catch (e) {

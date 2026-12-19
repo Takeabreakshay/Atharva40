@@ -220,17 +220,10 @@ function assembleBanner() {
 }
 
 /* competition rows + cursor preview */
-$('.rows').innerHTML = EVENTS.map(([slug, name], i) => {
-  const [team, prize, blurb, href] = DETAILS[slug];
-  return `
-  <a class="row" href="${href}" target="_blank" rel="noopener" data-slug="${slug}" aria-label="${name}, details and registration on Unstop">
-    <small>${String(i + 1).padStart(3, '0')} /</small>
-    <span class="thumb"><img src="assets/${slug}.jpg" alt="" loading="lazy"></span>
-    <div class="ttl"><h3>${name.split(' ').map(w => `<span class="w">${[...w].map(c => `<span class="ch">${c}</span>`).join('')}</span>`).join(' ')}</h3><p class="desc">${blurb}</p></div>
-    <span class="meta"><i>${team}</i><b>${prize}</b><em>${DEADLINE}</em></span>
-    <span class="go">↗</span>
-  </a>`;
-}).join('');
+// rows are plain HTML (for search engines); here each title is split into letters for the hover animation
+$$('.rows .row h3').forEach(h3 => {
+  h3.innerHTML = h3.textContent.split(' ').map(w => `<span class="w">${[...w].map(c => `<span class="ch">${c}</span>`).join('')}</span>`).join(' ');
+});
 
 $$('.row').forEach(row => {
   const title = row.querySelector('h3');
@@ -359,7 +352,7 @@ function dots() {
   }
 }
 let gridAmount = 0;
-const paint = () => { dots(); squares($('.grid'), gridAmount); squares($('.tiles'), .7, true); };
+const paint = () => { dots(); squares($('.grid'), gridAmount); };
 paint();
 addEventListener('resize', paint);
 
@@ -476,15 +469,32 @@ if (window.gsap && window.ScrollTrigger && !still) {
     gsap.to(S, { print: 1, ease: 'none', scrollTrigger: { trigger: '.camera-wrap', start: 'top 70%', end: 'bottom bottom', scrub: .65 } });
   });
 
-  // finale: photo flies in, poster and crown rise beside it, social bar comes up
-  const shots = ['photos/fest-35', 'photos/fest-46', 'photos/fest-49', 'photos/fest-50', 'photos/fest-39'];
-  let si = 0;
-  setInterval(() => { si = (si + 1) % shots.length; $('.snap img').src = `assets/${shots[si]}.jpg`; }, 1300);
-  gsap.timeline({ scrollTrigger: { trigger: '.finale', pin: '.finale-pin', start: 'top top', end: '+=260%', scrub: .6, invalidateOnRefresh: true } })
-    .fromTo('.snap', { x: () => innerWidth * .28, y: () => innerHeight * .45, rotation: -3 }, { x: 0, y: 0, rotation: 9, duration: 1.4 }, 0)
-    .fromTo('.poster', { y: () => innerHeight, rotation: -14 }, { y: 0, rotation: -6, duration: 1, ease: 'power2.out' }, .7)
-    .fromTo('.socials', { yPercent: 140, autoAlpha: 0 }, { yPercent: 0, autoAlpha: 1, duration: .5 }, 1.8)
+  // finale: social bar comes up
+  gsap.timeline({ scrollTrigger: { trigger: '.finale', pin: '.finale-pin', start: 'top top', end: '+=160%', scrub: .6, invalidateOnRefresh: true } })
+    .fromTo('.socials', { yPercent: 140, autoAlpha: 0 }, { yPercent: 0, autoAlpha: 1, duration: .5 }, .6)
     .to({}, { duration: .5 });
+
+  // finale intro: a burst of photos forms a collage, holds for two seconds, scatters, then "Book your tickets now" bounces up from behind the poster
+  {
+    const pin = $('.finale-pin'), book = $('.book');
+    const POOL = ['photos/fest-34', 'photos/fest-41', 'photos/fest-51', 'photos/fest-47', 'photos/fest-40', 'photos/fest-42', 'libas/11', 'photos/fest-46', 'photos/fest-33', 'photos/fest-36', 'photos/fest-43', 'libas/16', 'photos/fest-37', 'photos/fest-44', 'photos/fest-45', 'photos/stage-fashion', 'photos/fest-48', 'photos/fest-52', 'photos/fest-49', 'libas/30', 'photos/fest-50', 'photos/fest-39', 'photos/zone-dj', 'photos/stage-pronight'];
+    const phone = innerWidth <= 700, count = phone ? 18 : 24;
+    const col = document.createElement('div'); col.className = 'collage'; col.setAttribute('aria-hidden', 'true');
+    col.style.gridTemplateColumns = `repeat(${phone ? 3 : 6},1fr)`;
+    POOL.slice(0, count).forEach(p => { const f = document.createElement('figure'); f.innerHTML = `<img src="assets/${p}.jpg" alt="" loading="lazy" draggable="false">`; col.append(f); });
+    pin.append(col);
+    const figs = $$('.collage figure'), words = book.querySelectorAll('a > *');
+    if (still) { col.style.display = 'none'; }
+    else {
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo(col, { autoAlpha: 0 }, { autoAlpha: 1, duration: .05 }, 0)
+        .fromTo(figs, { scale: 0, rotation: () => gsap.utils.random(-25, 25), y: () => gsap.utils.random(-120, 120) }, { scale: 1, rotation: () => gsap.utils.random(-2.5, 2.5), y: 0, duration: .55, ease: 'back.out(1.7)', stagger: { each: .035, from: 'random' } }, .05)
+        .to(figs, { scale: 0, rotation: () => gsap.utils.random(-40, 40), y: () => gsap.utils.random(-200, 200), duration: .5, ease: 'back.in(1.6)', stagger: { each: .03, from: 'random' } }, '+=2')
+        .to(col, { autoAlpha: 0, duration: .2 }, '>-.05')
+        .fromTo(words, { yPercent: 160, autoAlpha: 0, scale: .85 }, { yPercent: 0, autoAlpha: 1, scale: 1, duration: 1.1, ease: 'bounce.out', stagger: .12 }, '>-.1');
+      ScrollTrigger.create({ trigger: '.finale', start: 'top top', onEnter: () => tl.restart(), onLeaveBack: () => tl.pause(0) });
+    }
+  }
 
   // cursor preview over the competition list
   const box = $('.follower'), img = box.firstElementChild, list = $('.rows');
@@ -570,10 +580,17 @@ $$('.belt').forEach(belt => {
   wrap();
 });
 
-/* runway clip plays only while on screen */
+/* reels: three vertical screens ripple in one after another, each plays only while on screen */
 {
-  const v = $('.libas-film video');
-  if (v) new IntersectionObserver(([e]) => { if (e.isIntersecting && !still) v.play().catch(() => {}); else v.pause(); }, { threshold: .3 }).observe(v);
+  const reels = $$('.vreel');
+  if (reels.length) {
+    if (!still) {
+      gsap.set(reels, { autoAlpha: 0, y: 110, scale: .86 });
+      ScrollTrigger.create({ trigger: '.vreels', start: 'top 82%', once: true, onEnter: () => gsap.to(reels, { autoAlpha: 1, y: 0, scale: 1, duration: .9, ease: 'back.out(1.5)', stagger: .22 }) });
+    }
+    const io = new IntersectionObserver(es => es.forEach(en => { const v = en.target.querySelector('video'); if (en.isIntersecting && !still) v.play().catch(() => {}); else v.pause(); }), { threshold: .3 });
+    reels.forEach(r => io.observe(r));
+  }
 }
 
 /* notify me: posts to LINKS.notifyEndpoint when set, otherwise opens a prefilled email */

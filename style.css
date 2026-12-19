@@ -656,3 +656,40 @@ body.loading .brand,body.loading .tapmi-fixed{visibility:hidden}
 .thumbs button{aspect-ratio:16/10;border-radius:18px;font-size:clamp(15px,1.5vw,20px)}
 .thumbs span{left:16px;bottom:14px}
 @media(max-width:700px){.thumbs{grid-template-columns:repeat(2,1fr)!important;gap:10px}.thumbs button{aspect-ratio:16/10;border-radius:12px}.thumbs span{display:block!important;left:10px;bottom:8px;font-size:14px}}
+
+/* seo additions */
+.sr-only{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
+.list .lead{max-width:640px;margin:-30px 0 36px;color:var(--mute);font-size:16px}
+.faq{max-width:980px;margin:0 auto;padding:120px 40px 40px}
+.faq h2{font-size:clamp(34px,5vw,72px);margin-bottom:36px}
+.faq details{border-top:1px solid #ffffff22;padding:22px 0}
+.faq details:last-child{border-bottom:1px solid #ffffff22}
+.faq summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:24px;font-size:clamp(19px,2.2vw,26px);font-weight:600;letter-spacing:-.01em}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";color:var(--hot);font-size:1.3em;line-height:1;transition:transform .25s}
+.faq details[open] summary::after{transform:rotate(45deg)}
+.faq details p{margin-top:14px;max-width:760px;color:#c8c8c8;font-size:clamp(16px,1.6vw,19px);line-height:1.6}
+@media(max-width:700px){.faq{padding:80px 16px 20px}}
+.faq{position:relative;z-index:3;background:var(--bg);max-width:none;padding:120px max(40px,calc((100vw - 980px)/2)) 60px}
+@media(max-width:700px){.faq{padding:80px 16px 40px}}
+
+/* finale intro: collage + "Book your tickets now" */
+.collage{position:absolute;inset:0;z-index:6;display:grid;grid-auto-rows:1fr;gap:6px;padding:6px;background:var(--bg);pointer-events:none;visibility:hidden}
+.collage figure{margin:0;overflow:hidden;border-radius:14px;min-height:0;will-change:transform}
+.collage img{width:100%;height:100%;object-fit:cover;display:block}
+.book{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);z-index:0;margin:0;text-align:center;padding:0 3vw;pointer-events:none;font-size:clamp(58px,12.5vw,210px);line-height:.88;font-weight:700;letter-spacing:-.045em}
+.book a{pointer-events:auto;display:inline-block}
+.book span,.book em{display:inline-block;will-change:transform}
+.book em{color:var(--hot);font-family:'Instrument Serif',serif;font-style:italic;font-weight:400;letter-spacing:-.02em}
+@media(max-width:700px){.book{font-size:clamp(54px,19vw,100px);top:34%}}
+.finale,.finale-pin{background:var(--bg)}
+.finale,.finale-pin{background:#000}
+.socials a{background:#1a1a1a;border:1px solid #2c2c2c}.socials a:hover{background:var(--hot);border-color:var(--hot)}
+
+/* vertical reels */
+.vreels{display:flex;justify-content:center;align-items:center;gap:clamp(14px,2.4vw,34px);width:min(1000px,calc(100% - 80px));margin:26px auto 40px}
+.vreel{position:relative;flex:1 1 0;max-width:300px;aspect-ratio:9/16;margin:0;border-radius:30px;overflow:hidden;background:#000;border:6px solid #1b1b1b;box-shadow:0 30px 60px #000b,0 0 0 1px #333;will-change:transform}
+.vreel:nth-child(2){top:-26px;max-width:330px}
+.vreel video{width:100%;height:100%;object-fit:cover;display:block}
+.vreel figcaption{position:absolute;left:12px;bottom:12px;padding:6px 12px;border-radius:99px;background:#000a;backdrop-filter:blur(8px);font-weight:600;font-size:12px}
+@media(max-width:700px){.vreels{width:calc(100% - 24px);gap:8px;margin:20px auto 28px}.vreel{border-width:3px;border-radius:16px}.vreel:nth-child(2){top:0}.vreel figcaption{left:6px;bottom:6px;padding:4px 8px;font-size:9px}}

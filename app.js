@@ -356,21 +356,22 @@ const paint = () => { dots(); squares($('.grid'), gridAmount); };
 paint();
 addEventListener('resize', paint);
 
+/* two screens. In the text, a line starting with "-" is small, "#" is big, "!" is medium;
+   the TV draws those sizes, and the no-3D fallback just strips the marks. */
 const chapters = [
-  ['THE FINALE', 'const finale = proShow;\nnights: 1,\nrole:   "grand finale",\n> one night, one stage'],
-  ['XPRESSIONS', 'xpressions = [\n  "Battle of the Bands",\n  "Vibes",\n  "Libas"\n];\n> before the finale'],
-  ['LINEUP', 'lineup = {\n  tentative: ["Benny Dayal",\n    "Muszik Mafia"],\n  status: "to be confirmed"\n};'],
-  ['GET YOUR PASS', 'pass({\n  proShow: "one night",\n  price: "to be announced"\n});\n> scroll to passes']
+  ['PRO SHOW', '-ARTISTS\n#Benny Dayal\n#Muszik Mafia\n-DATE\n#31st January'],
+  ['PASSES', '!BOOK YOUR TICKET SOON\n#CLICK THE\n#RED BUTTON']
 ];
-const story = p => {               // p runs 0..4 across the chapters
-  const i = Math.min(3, Math.floor(p)), k = Math.min(1, (p - i) * 1.5);
-  S.head = `0${i + 1}/04  ${chapters[i][0]}`;
+const story = p => {               // p runs 0..2 across the two screens
+  const i = Math.min(1, Math.floor(p)), k = Math.min(1, (p - i) * 1.5);
+  S.head = `0${i + 1}/02  ${chapters[i][0]}`;
   S.message = chapters[i][1];
   S.type = k;
+  S.cta = i === 1;
   $('.screen small').textContent = S.head;
-  $('#type').textContent = S.message.slice(0, Math.round(S.message.length * k)) + '█';
+  $('#type').textContent = S.message.replace(/^[-#!]/gm, '').slice(0, Math.round(S.message.length * k)) + '█';
 };
-story(.99);
+story(still ? 1.99 : .99);
 
 /* scroll choreography: only when the libraries loaded and motion is allowed */
 if (window.gsap && window.ScrollTrigger && !still) {
@@ -400,22 +401,22 @@ if (window.gsap && window.ScrollTrigger && !still) {
   assembleBanner();
 
 
-  // pro show: tv rises, sways while it types four chapters, squares fill in, then it leaves
+  // pro show: tv rises, sways while it types two screens (artists + date, then "click the red button"), then it leaves
   gsap.fromTo('.tv', { y: () => innerHeight * 1.2, scale: .64, rotation: -18 }, { y: 0, scale: 1, rotation: 0, ease: 'power2.out',
     scrollTrigger: { trigger: '.show', start: 'top 60%', end: 'top -40%', scrub: .55, invalidateOnRefresh: true } });
   const typed = { p: 0 }, grid = { a: 0 };
   story(0);
   const redraw = () => { gridAmount = grid.a; squares($('.grid'), gridAmount); };
-  const tl = gsap.timeline({ scrollTrigger: { trigger: '.show', pin: '.show-pin', start: 'top top', end: '+=650%', scrub: .55, invalidateOnRefresh: true } });
-  tl.to(typed, { p: 4, duration: 8, ease: 'none', onUpdate: () => story(typed.p) }, 0)
-    .to(grid, { a: .75, duration: 7, ease: 'none', onUpdate: redraw }, 1)
-    .fromTo('.show .bar b', { scaleX: 0 }, { scaleX: 1, duration: 8, ease: 'none' }, 0)
+  const tl = gsap.timeline({ scrollTrigger: { trigger: '.show', pin: '.show-pin', start: 'top top', end: '+=260%', scrub: .55, invalidateOnRefresh: true } });
+  tl.to(typed, { p: 2, duration: 4, ease: 'none', onUpdate: () => story(typed.p) }, 0)
+    .to(grid, { a: .75, duration: 4, ease: 'none', onUpdate: redraw }, .6)
+    .fromTo('.show .bar b', { scaleX: 0 }, { scaleX: 1, duration: 4.6, ease: 'none' }, 0)
     .fromTo('.tv-sway', { rotation: 0 }, { rotation: -4, duration: 2, ease: 'sine.inOut' }, 0)
-    .to('.tv-sway', { rotation: 3, duration: 2, ease: 'sine.inOut' }, 2)
-    .to('.tv-sway', { rotation: -1.5, duration: 2, ease: 'sine.inOut' }, 4)
-    .to('.tv-sway', { rotation: -9.32, duration: 2, ease: 'power2.inOut' }, 6)
-    .to('.tv-sway', { y: () => -innerHeight, scale: .32, duration: 1.4, ease: 'power2.inOut' }, 8)
-    .to(grid, { a: 0, duration: 1.4, ease: 'none', onUpdate: redraw }, 8.2);
+    .to('.tv-sway', { rotation: 2, duration: 2, ease: 'sine.inOut' }, 2)
+    .to('.tv-sway', { rotation: -1, duration: 1, ease: 'sine.inOut' }, 4)
+    .to('.tv-sway', { rotation: -9.32, duration: 1, ease: 'power2.inOut' }, 5)
+    .to('.tv-sway', { y: () => -innerHeight, scale: .32, duration: 1.2, ease: 'power2.inOut' }, 6)
+    .to(grid, { a: 0, duration: 1.2, ease: 'none', onUpdate: redraw }, 6.2);
 
   // words: a red card rises past each word while that word turns italic
   const notes = $$('.note'), words = $$('.stackwords .morph'), k = [{ v: 0 }, { v: 0 }, { v: 0 }];
@@ -495,24 +496,6 @@ if (window.gsap && window.ScrollTrigger && !still) {
       ScrollTrigger.create({ trigger: '.finale', start: 'top top', onEnter: () => tl.restart(), onLeaveBack: () => tl.pause(0) });
     }
   }
-
-  // cursor preview over the competition list
-  const box = $('.follower'), img = box.firstElementChild, list = $('.rows');
-  const qx = gsap.quickTo(box, 'x', { duration: .28, ease: 'power3' });
-  const qy = gsap.quickTo(box, 'y', { duration: .28, ease: 'power3' });
-  gsap.set(box, { xPercent: -50, yPercent: -50, scale: .94 });
-  let px = -1, py = -1, shown = false;
-  const follow = () => {
-    const row = fine.matches && document.elementFromPoint(px, py)?.closest('.row');
-    if (!row) { if (shown) { shown = false; gsap.to(box, { autoAlpha: 0, scale: .94, duration: .15 }); } return; }
-    const src = `assets/${row.dataset.slug}.jpg`;
-    if (img.getAttribute('src') !== src) img.src = src;
-    if (!shown) { shown = true; gsap.set(box, { x: px, y: py }); gsap.to(box, { autoAlpha: 1, scale: 1, duration: .2 }); }
-    qx(px); qy(py);
-  };
-  list.addEventListener('pointermove', e => { px = e.clientX; py = e.clientY; follow(); });
-  list.addEventListener('pointerleave', () => { px = py = -1; follow(); });
-  addEventListener('scroll', follow, { passive: true });
 
   // tilt the pass cards toward the cursor
   $$('.plan').forEach(p => {

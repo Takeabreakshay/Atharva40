@@ -172,7 +172,14 @@ function view(host, fit, build) {
   const el = renderer.domElement;
   el.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, moved: 0 }; speed = 0; el.setPointerCapture(e.pointerId); });
   el.addEventListener('pointermove', e => {
-    if (!drag) return;
+    if (!drag) {                                   // pointer finger over anything marked as a link (the TV's red button)
+      if (e.pointerType !== 'touch' && obj.taps.some(m => m.userData.cursor)) {
+        const r = el.getBoundingClientRect();
+        ray.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1), camera);
+        el.style.cursor = ray.intersectObjects(obj.taps, false)[0]?.object.userData.cursor ? 'pointer' : '';
+      }
+      return;
+    }
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
     drag.moved += Math.abs(dx) + Math.abs(dy); drag.x = e.clientX; drag.y = e.clientY;
     speed = dx * .011; spin += speed; tilt = clamp(tilt + dy * .006, -.7, .7);
@@ -219,10 +226,19 @@ function tv(obj) {
   part(obj, [[292, 262], [857, 250], [857, 740], [291, 718]], .58, .72, { side: RED, radius: 46, lift: .45 });
   const scr = screen(obj, [[326, 292], [830, 276], [828, 716], [326, 704]], .735, 640, 560);
   part(obj, [[373, 790], [706, 798], [706, 880], [373, 868]], .58, .7, { side: SILVER, radius: 8, lift: .8 });
-  part(obj, rect(769, 804, 829, 868), .58, .8, { side: RED, radius: 8, lift: 1.1 });
+  // the red button is real: press it and the page glides to the passes section
+  const redBtn = part(obj, rect(769, 804, 829, 868), .58, .8, { side: RED, radius: 8, lift: 1.1 });
+  redBtn.userData.tap = () => {
+    redBtn.position.z -= .09;
+    document.querySelector('a[href="#passes"]')?.click();
+  };
+  redBtn.userData.cursor = true;
+  obj.taps.push(redBtn);
+  const MONO = 'ui-monospace,Consolas,monospace', SIZE = { '-': 22, '!': 34, '#': 58 };
   let drawn = -1;
   return t => {
-    const n = Math.round(S.message.length * S.type), blink = Math.floor(t * 2) % 2, key = `${S.head}|${n}|${blink}`;
+    const n = Math.round(S.message.length * S.type), blink = Math.floor(t * 2) % 2, bob = S.cta ? Math.floor(t * 6) % 6 : 0;
+    const key = `${S.head}|${n}|${blink}|${bob}`;
     if (key !== drawn) {
       drawn = key;
       const g = scr.g;
@@ -232,12 +248,27 @@ function tv(obj) {
       glow.addColorStop(0, '#1c0806'); glow.addColorStop(1, '#030101');
       g.fillStyle = glow; g.fillRect(0, 0, 640, 560);
       g.shadowColor = '#ff2a1a'; g.shadowBlur = 14; g.fillStyle = '#ff5a48';
-      g.font = '20px ui-monospace,Consolas,monospace'; g.fillText(S.head || "ATHARVA'40 / PRO SHOW", 64, 92);
-      g.font = '27px ui-monospace,Consolas,monospace';
-      (S.message.slice(0, n) + (blink ? '█' : '')).split('\n').forEach((l, i) => g.fillText(l, 64, 165 + i * 46));
-      g.fillRect(64, 470, 500 * S.type, 3);
+      g.font = `20px ${MONO}`; g.fillText(S.head || "ATHARVA'40 / PRO SHOW", 64, 92);
+      // typed text: each line carries its own size (- small, ! medium, # big)
+      let y = 140, left = n;
+      for (const raw of S.message.split('\n')) {
+        const mark = SIZE[raw[0]] ? raw[0] : '-', size = SIZE[mark], text = SIZE[raw[0]] ? raw.slice(1) : raw;
+        y += mark === '#' ? size + 14 : mark === '!' ? size + 18 : size + 20;
+        const take = Math.max(0, Math.min(text.length, left - 1));
+        left -= raw.length + 1;
+        g.font = `${mark === '#' ? 700 : 400} ${size}px ${MONO}`;
+        g.globalAlpha = mark === '-' ? .7 : 1;
+        g.fillText(text.slice(0, take) + (blink && left <= 0 && take > 0 && take < text.length ? '█' : ''), 64, y);
+        g.globalAlpha = 1;
+        if (left <= 0 && take < text.length) break;
+      }
+      if (S.cta && S.type > .9) {                 // arrow bobbing towards the red button below the screen
+        const o = [0, 5, 10, 14, 10, 5][bob];
+        g.beginPath(); g.moveTo(592, 400 + o); g.lineTo(592, 470 + o); g.lineWidth = 12; g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = '#ff5a48'; g.stroke();
+        g.beginPath(); g.moveTo(566, 446 + o); g.lineTo(592, 480 + o); g.lineTo(618, 446 + o); g.stroke();
+      } else if (!S.cta) g.fillRect(64, 500, 500 * S.type, 3);
       g.shadowBlur = 0; g.fillStyle = '#00000055';
-      for (let y = 0; y < 560; y += 6) g.fillRect(0, y, 640, 2);
+      for (let y2 = 0; y2 < 560; y2 += 6) g.fillRect(0, y2, 640, 2);
       g.restore();
       scr.tex.needsUpdate = true;
     }
